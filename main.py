@@ -19,6 +19,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCE = os.path.join(HERE, "entry.png")
 OUTPUT_DIR = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
 OUTPUT = os.path.join(OUTPUT_DIR, "entry.png")
+FALLBACK_DIR = os.path.join(os.getcwd(), "output")
+FALLBACK_OUTPUT = os.path.join(FALLBACK_DIR, "entry.png")
 MAX_BYTES = 1_048_576
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 EXPECTED_SHA256 = "40a645b1d8eb99a470dbf2024326b6cde6146e7da6e5bd2c72d447e39dcdc389"
@@ -50,9 +52,16 @@ def check_png(path: str) -> tuple[int, int, int]:
 
 def main():
     width, height, size = check_png(SOURCE)
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
-    shutil.copyfile(SOURCE, OUTPUT)
-    assert check_png(OUTPUT) == (width, height, size)
+    target = OUTPUT
+    try:
+        os.makedirs(OUTPUT_DIR, exist_ok=True)
+        shutil.copyfile(SOURCE, OUTPUT)
+    except OSError as exc:
+        print(f"cannot write {OUTPUT!r} ({exc}); falling back to {FALLBACK_OUTPUT!r}")
+        os.makedirs(FALLBACK_DIR, exist_ok=True)
+        shutil.copyfile(SOURCE, FALLBACK_OUTPUT)
+        target = FALLBACK_OUTPUT
+    assert check_png(target) == (width, height, size)
     print(f"entry.png: {width}x{height}, {size} bytes, within the 1 MiB cap")
 
 
